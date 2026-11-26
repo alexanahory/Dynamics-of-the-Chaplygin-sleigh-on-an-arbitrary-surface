@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaplygin sleigh on a regular surface</title>
+<style>
+  :root {
+    --page: #ECEFF3;
+    --ink: #1C2530;
+    --ink-2: #4E5B69;
+    --rule: #C9D0D8;
+    --panel: #FFFFFF;
+    --view: #1B2836;
+    --blue: #2E5C8A;
+    --amber: #E9A93A;
+    --plot-E: #2E5C8A;
+    --plot-V: #B9452B;
+    --plot-w: #2F7D57;
+    --plot-l: #6C4F9A;
+    --plot-r: #7A6A2E;
+    --b1: #E3563C;
+    --b2: #3FA35C;
+    --b3: #3E7BD6;
+    --guide: #7FC8E8;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--page); }
+  body {
+    margin: 0; color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    font-size: 16px; line-height: 1.5;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin-bottom: 18px; }
+  h1 { font-size: 30px; font-weight: 500; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--ink-2); font-size: 15px; }
+
+  /* toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 12px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
+  .seg button { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit; padding: 6px 16px; cursor: pointer; border-right: 1px solid var(--ink); }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-checked="true"] { background: var(--ink); color: #fff; }
+  .seg button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .btn { appearance: none; font: inherit; padding: 6px 16px; border-radius: 4px; border: 1px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; min-width: 84px; }
+  .speed { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 15px; }
+  .speed input { width: 130px; accent-color: var(--blue); }
+  .speed output { min-width: 3.2em; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  details.params { border-bottom: 1px solid var(--rule); }
+  details.params summary { cursor: pointer; padding: 10px 0; color: var(--ink-2); list-style: none; }
+  details.params summary::before { content: "▸ "; }
+  details.params[open] summary::before { content: "▾ "; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 18px; padding: 4px 0 16px; }
+  .grid label { display: flex; flex-direction: column; font-size: 14px; color: var(--ink-2); }
+  .grid label i { font-style: italic; font-family: "Times New Roman", Times, serif; font-size: 16px; color: var(--ink); }
+  .grid input { font: inherit; font-size: 15px; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; color: var(--ink); width: 100%; font-variant-numeric: tabular-nums; }
+  .grid p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--ink-2); }
+
+  /* viewport */
+  .view { position: relative; margin-top: 18px; background: var(--view); border-radius: 6px; overflow: hidden; height: min(66vh, 720px); min-height: 380px; }
+  .view canvas { display: block; width: 100%; height: 100%; }
+  .readout { position: absolute; left: 14px; top: 12px; color: #E9EEF3; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55; background: rgba(27,40,54,0.55); padding: 8px 10px; border-radius: 4px; pointer-events: none; }
+  .readout td { padding: 0 4px 0 0; white-space: pre; }
+  .readout td:first-child { color: #A9B7C6; }
+  .legend { position: absolute; left: 14px; bottom: 12px; color: #E9EEF3; font-size: 13.5px; display: flex; gap: 14px; pointer-events: none; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+  .legend .b1::before { background: var(--b1); } .legend .b2::before { background: var(--b2); } .legend .b3::before { background: var(--b3); }
+  .legend .sl::before { background: var(--amber); height: 8px; width: 12px; clip-path: polygon(0 0, 100% 50%, 0 100%); border-radius: 0; }
+  .legend .gd::before { background: var(--guide); }
+  .legend .gd:empty { display: none; }
+  .speed select { font: inherit; font-size: 15px; padding: 4px 6px; border: 1px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); }
+  .hint { position: absolute; right: 14px; bottom: 12px; color: #A9B7C6; font-size: 13px; pointer-events: none; }
+  .notice { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: #E9EEF3; padding: 24px; text-align: center; background: rgba(27,40,54,0.85); }
+  .notice.show { display: flex; }
+  .surface-note { margin: 10px 0 0; color: var(--ink-2); font-size: 15px; }
+
+  /* plots */
+  .plots { margin-top: 34px; display: grid; gap: 26px; }
+  .plot h2 { font-size: 19px; font-weight: 500; margin: 0 0 2px; }
+  .plot p { margin: 0 0 8px; color: var(--ink-2); font-size: 14.5px; }
+  .plot canvas { display: block; width: 100%; height: 200px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+  .plot.small canvas { height: 150px; }
+
+  .notes { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 14.5px; max-width: 74ch; }
+  .notes p { margin: 0 0 10px; }
+  .notes i { font-family: "Times New Roman", Times, serif; font-size: 16px; color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .seg button, .btn { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Chaplygin sleigh on a regular surface</h1>
+    <p>Equations of motion (38) with the reconstruction (31), Proposition 3.1, integrated by classical fourth-order Runge–Kutta.</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="seg" role="radiogroup" aria-label="Surface" id="surfacePicker">
+      <button type="button" role="radio" data-surface="plane" aria-checked="false">Plane</button>
+      <button type="button" role="radio" data-surface="cylinder" aria-checked="false">Cylinder</button>
+      <button type="button" role="radio" data-surface="sphere" aria-checked="false">Sphere</button>
+      <button type="button" role="radio" data-surface="torus" aria-checked="true">Torus</button>
+      <button type="button" role="radio" data-surface="ellipsoid" aria-checked="false">Ellipsoid</button>
+      <button type="button" role="radio" data-surface="saddle" aria-checked="false"><i>z</i> = <i>xy</i></button>
+    </div>
+    <label class="speed">Body
+      <select id="preset">
+        <option value="beta+">β &gt; 0 (β = 0.30), body of Figures 2(a) and 4</option>
+        <option value="beta-">β &lt; 0 (β = −0.21), body of Figure 2(b)</option>
+        <option value="default">earlier default (β = 0.41)</option>
+        <option value="custom" hidden>custom</option>
+      </select>
+    </label>
+    <button type="button" class="btn primary" id="runBtn">Pause</button>
+    <button type="button" class="btn" id="resetBtn">Reset</button>
+    <label class="speed">Speed <input type="range" id="speed" min="0.2" max="25" step="0.2" value="4"><output id="speedOut">4.0×</output></label>
+  </div>
+
+  <details class="params">
+    <summary>Sleigh and initial condition (applied on Reset)</summary>
+    <div class="grid">
+      <label><i>m</i><input id="p_m" type="number" step="0.1" value="1"></label>
+      <label><i>a</i> (center-of-mass offset along blade)<input id="p_a" type="number" step="0.05" value="0.5"></label>
+      <label><i>I</i><sub>1</sub><input id="p_I1" type="number" step="0.01" value="0.05"></label>
+      <label><i>I</i><sub>2</sub><input id="p_I2" type="number" step="0.01" value="0.1"></label>
+      <label><i>I</i><sub>3</sub><input id="p_I3" type="number" step="0.01" value="0.08"></label>
+      <label><i>V</i>(0)<input id="p_V0" type="number" step="0.1" value="1"></label>
+      <label><i>ω</i>(0)<input id="p_w0" type="number" step="0.1" value="1.5"></label>
+      <label><i>α</i>(0) heading, degrees<input id="p_psi" type="number" step="5" value="40"></label>
+      <label>step <i>h</i><input id="p_h" type="number" step="0.001" value="0.004" min="0.0005"></label>
+      <p>Heading <i>α</i> is measured in the tangent plane at the starting point, from the reference direction named under the view. On the cylinder it is the angle <i>ψ</i> of Section 4.3 (from the rulings); on the torus it is measured from the parallel, whereas <i>ψ</i> is measured from the meridian. The body frame is assumed principal at the centre of mass, <i>I</i><sub>cm</sub> = diag(<i>I</i><sub>1</sub>, <i>I</i><sub>2</sub>, <i>I</i><sub>3</sub>), as in (23); the yaw torque is Θ<i>V</i>² with Θ = <i>β</i>κτ and <i>β</i> = <i>ma</i>² + <i>I</i><sub>2</sub> − <i>I</i><sub>1</sub> (27). Editing any body parameter switches the preset to “custom”.</p>
+    </div>
+  </details>
+
+  <div class="view" id="view">
+    <canvas id="gl"></canvas>
+    <table class="readout" id="readout"></table>
+    <div class="legend">
+      <span class="sl">sleigh, nose along γ</span>
+      <span class="b1">γ (blade)</span>
+      <span class="b2">σ</span>
+      <span class="b3">n̂</span>
+      <span class="gd" id="guideLegend"></span>
+    </div>
+    <div class="hint">drag to orbit · scroll to zoom</div>
+    <div class="notice" id="notice"></div>
+  </div>
+  <p class="surface-note" id="surfaceNote"></p>
+
+  <section class="plots">
+    <div class="plot">
+      <h2>Energy</h2>
+      <p><i>E</i> = ½(ℬ<i>V</i>² + <i>J</i><sub>3</sub><i>ω</i>²), eq. (39). Conserved along solutions of (38); the plot shows the integrator's drift from <i>E</i>(0).</p>
+      <canvas id="plotE"></canvas>
+    </div>
+    <div class="plot">
+      <h2>Speed <i>V</i></h2>
+      <p>Contact-point speed along the blade, <i>ẋ</i> = <i>V</i>γ. The dashed line is √(2<i>E</i>/ℬ), the speed of an equilibrium motion through the current configuration (Theorem 4.2). When condition (52) holds, Theorem 5.3 gives |Π| = √ℬ·|<i>V</i>| → √(2<i>E</i>), so <i>V</i> keeps varying as ℬ<sup>−1/2</sup> even after the blade stops turning.</p>
+      <canvas id="plotV"></canvas>
+    </div>
+    <div class="plot">
+      <h2>Turn rate <i>ω</i></h2>
+      <p>Rate of rotation of the blade relative to parallel transport; <i>ω</i>/<i>V</i> is the geodesic curvature of the contact path. The dashed line is the instantaneous target <i>ω</i><sub>∗</sub> = Θ<i>V</i>/(<i>ma</i>) of (44).</p>
+      <canvas id="plotW"></canvas>
+    </div>
+    <div class="plot">
+      <h2>Blade direction: κ and τ</h2>
+      <p>Normal curvature κ = II(γ, γ) and geodesic torsion τ = II(γ, σ) of the blade direction. When condition (52) holds, Theorem 5.3 gives Θ = <i>β</i>κτ → 0, and if moreover the motion stays away from umbilic points, Corollary 5.4 gives that the blade approaches a principal direction (τ = 0) or an asymptotic one (κ = 0). Which one depends on the body: on the cylinder on the sign of <i>β</i> (Proposition 5.9); on the torus, for motions near an equilibrium motion, see Corollary 4.5.</p>
+      <canvas id="plotK"></canvas>
+    </div>
+    <div class="plot">
+      <h2>Constraint reaction <i>λ</i></h2>
+      <p>Multiplier enforcing <i>w</i> = ⟨<i>ẋ</i>, σ⟩ = 0, from the <i>X</i><sub>2</sub> component of Hamel's equations (33), which the manuscript does not write out: <i>λ</i> = <i>ma ω̇</i> + 𝒞<i>V̇</i> + 𝒞̇<i>V</i> + (ℬ − <i>K J</i><sub>3</sub>)<i>Vω</i> − ½<i>V</i>²<i>X</i><sub>2</sub>[ℬ].</p>
+      <canvas id="plotL"></canvas>
+    </div>
+    <div class="plot small">
+      <h2>Constraint residuals</h2>
+      <p>Numerical check that the integrated state stays on <i>UM</i> and satisfies the blade constraint: ⟨<i>ẋ</i>, σ⟩ (central difference of the computed path, whose own error is of order <i>h</i>², about 10<sup>−6</sup> at the default step), the signed distance <i>φ</i>(<i>x</i>)/|∇<i>φ</i>| to the surface, and ⟨γ, n̂⟩. No projection onto <i>UM</i> is applied.</p>
+      <canvas id="plotR"></canvas>
+    </div>
+  </section>
+
+  <section class="notes">
+    <p>State integrated: (<i>x</i>, γ, <i>V</i>, <i>ω</i>) ∈ <i>UM</i> × ℝ². Coefficients (24), (26), (27): ℬ = <i>m</i> + <i>J</i><sub>2</sub>κ² + <i>J</i><sub>1</sub>τ² with <i>J</i><sub>1</sub> = <i>I</i><sub>1</sub>, <i>J</i><sub>2</sub> = <i>I</i><sub>2</sub> + <i>ma</i>², and Θ = <i>β</i>κτ, <i>J</i><sub>3</sub> = <i>I</i><sub>3</sub> + <i>ma</i>². The term ℬ̇ = <i>V X</i><sub>1</sub>[ℬ] + <i>ω X</i><sub>3</sub>[ℬ] is evaluated analytically: the <i>X</i><sub>3</sub>-derivatives from (17), the <i>X</i><sub>1</sub>- and <i>X</i><sub>2</sub>-derivatives (19) from the second and third derivatives of the defining function φ (the torus is the only non-quadric here).</p>
+    <p>Sign convention as in the manuscript: n̂ = ∇φ/|∇φ|, shape operator <i>S</i> = −<i>T</i>n̂ and II(<i>Y</i>, <i>Z</i>) = ⟨<i>SY</i>, <i>Z</i>⟩, so κ = κ<sup>⊥</sup> = −1/<i>r</i><sub>s</sub> on the outward sphere, γ̇ = <i>ω</i>σ + <i>V</i>κn̂ (31) and ξ = (τ<i>V</i>, −κ<i>V</i>, <i>ω</i>) (30). All six surfaces carry the normal pointing away from the enclosed region (upwards on the plane and on <i>z</i> = <i>xy</i>); by Remark 3.2 the choice of normal does not affect the motion.</p>
+    <p>Verification: the integrator was compared with an independent Lagrange–d'Alembert integration in surface coordinates (<i>u</i>, <i>v</i>, θ), using only the rigid-body Lagrangian and the constraint ⟨<i>ẋ</i>, σ⟩ = 0, on the torus, ellipsoid, <i>z</i> = <i>xy</i> and cylinder for three bodies; trajectories agree to 10<sup>−10</sup> up to <i>t</i> = 12. With the two preset bodies and twelve random initial data each, every motion converged to a meridian (torus, <i>β</i> &gt; 0), to the outer equator (torus, <i>β</i> &lt; 0), to the yz-section (ellipsoid, <i>β</i> &gt; 0) or to the xy-section (ellipsoid, <i>β</i> &lt; 0): all by <i>t</i> = 400 for the <i>β</i> &gt; 0 body, and for the <i>β</i> &lt; 0 body, whose relaxation length <i>J</i><sub>3</sub>/(<i>ma</i>) = 1.6 is larger (0.66 for <i>β</i> &gt; 0), 20 of 24 by <i>t</i> = 400 and all by <i>t</i> = 4000. This is a numerical observation, not a result of the paper, which proves the local statements of Corollary 4.5 and leaves convergence from arbitrary initial data on the torus and the ellipsoid open (Section 6).</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ==========================================================================
+   Chaplygin sleigh on a regular surface  —  physics core
+   Notation, sign conventions and equation numbers of the manuscript
+   ("Dynamics of the Chaplygin sleigh on an arbitrary surface", Nov 2026):
+     n̂ = ∇φ/|∇φ| (the side is immaterial, Remark 3.2);
+     S = −T n̂ (shape operator), II(Y,Z) = <SY,Z>  (do Carmo);
+     frame (γ, σ, n̂),  σ = n̂ × γ                                       (3)
+     κ = II(γ,γ), τ = II(γ,σ), κ⊥ = II(σ,σ), K = κκ⊥ − τ²             (9)
+   canonical frame (14):  X1 = (γ, κ n̂),  X2 = (σ, τ n̂),  X3 = (0, σ)
+   reconstruction (31):   ẋ = V γ,   γ̇ = ω σ + V κ n̂
+   equations of motion (38):
+       B V̇ + ½ Ḃ V = m a ω² − Θ V ω,      J3 ω̇ = −m a V ω + Θ V²,
+       Ḃ = V X1[B] + ω X3[B]
+   coefficients (24), (26), (27):  (B is the effective mass ℬ; J3 is coded as Ieff)
+       B = m + (m a² + I2) κ² + I1 τ²,   C = τ[(m a² + I2) κ + I1 κ⊥],
+       Θ = β κ τ,  β = m a² + I2 − I1,   J3 = I3 + m a².
+   On a level set φ = 0, S = −(I − n̂n̂ᵀ) Hess φ /|∇φ| on T_xM, hence
+       II(a,b) = −aᵀ Hess φ b /|∇φ|      for a, b tangent.
+   ========================================================================== */
+
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => Math.sqrt(dot(a, a));
+const scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const matvec = (M, v) => [dot(M[0], v), dot(M[1], v), dot(M[2], v)];
+const quad = (a, M, b) => dot(a, matvec(M, b));
+
+/* ---------------------------------------------------------------- surfaces
+   phi, grad, hess: level-set data.  dhess(x, v) = Σ_k v_k ∂_k Hess φ (null
+   for quadrics, whose Hessian is constant).  x0, t0: initial contact point and
+   reference tangent direction; the heading α (variable psi below) is measured
+   from t0 towards n̂ × t0 in T_{x0}M.
+*/
+const TORUS_R = 2, TORUS_r = 1;
+const ELL = [1.5, 1.0, 0.7];
+const SURFACES = {
+  plane: {
+    key: 'plane', name: 'Plane', ref: 'the x-axis',
+    phi: x => x[2],
+    grad: x => [0, 0, 1],
+    hess: x => [[0,0,0],[0,0,0],[0,0,0]],
+    dhess: null,
+    x0: [0, 0, 0], t0: [1, 0, 0],
+    describe: 'S = 0, so κ = τ = 0 and K = 0; ℬ = m and Θ = 0: the classical sleigh, mV̇ = maω², J₃ω̇ = −maVω (Appendix A.1). Every motion other than a backward equilibrium motion straightens out exponentially (Proposition 5.7).'
+  },
+  cylinder: {
+    key: 'cylinder', name: 'Cylinder', R: 1.2, ref: 'the ruling',
+    phi: function (x) { return 0.5*(x[0]*x[0] + x[1]*x[1] - this.R*this.R); },
+    grad: x => [x[0], x[1], 0],
+    hess: x => [[1,0,0],[0,1,0],[0,0,0]],
+    dhess: null,
+    x0: [1.2, 0, 0], t0: [0, 0, 1],
+    describe: 'Outward normal, radius 1.2: κ = −sin²ψ/R with ψ the angle from the rulings (Example 5.8 uses the inward normal, which reverses κ, ω and Θ; Remark 3.2). ∇II = 0, so Corollary 5.6(a) applies, and by Proposition 5.9, for almost every initial condition the blade aligns with a cross-section if β > 0 and with the rulings if β < 0, slowly, while the azimuth keeps drifting.'
+  },
+  sphere: {
+    key: 'sphere', name: 'Sphere', R: 1.5, ref: 'the x-axis',
+    phi: function (x) { return 0.5*(dot(x, x) - this.R*this.R); },
+    grad: x => [x[0], x[1], x[2]],
+    hess: x => [[1,0,0],[0,1,0],[0,0,1]],
+    dhess: null,
+    x0: [0, 0, 1.5], t0: [1, 0, 0],
+    describe: 'Outward normal, radius r_s = 1.5: κ = κ⊥ = −1/r_s, τ = 0, K = 1/r_s². ℬ is constant and Θ = 0: the Euler–Poincaré–Suslov case (54)–(55), Appendix A.2. Every motion other than a backward equilibrium motion tends to a great circle traversed forwards (Proposition 5.7).'
+  },
+  torus: {
+    key: 'torus', name: 'Torus', R: TORUS_R, r: TORUS_r, ref: 'the parallel',
+    // φ = ½[(ρ − R)² + z² − r²],  ρ = √(x² + y²);  |∇φ| = r on M, n̂ outward
+    phi: x => { const rho = Math.hypot(x[0], x[1]); return 0.5*((rho - TORUS_R)**2 + x[2]*x[2] - TORUS_r*TORUS_r); },
+    grad: x => { const rho = Math.hypot(x[0], x[1]), f = (rho - TORUS_R)/rho; return [f*x[0], f*x[1], x[2]]; },
+    hess: x => {
+      const rho = Math.hypot(x[0], x[1]), c = 1 - TORUS_R/rho, d = TORUS_R/(rho*rho*rho);
+      return [[c + d*x[0]*x[0], d*x[0]*x[1], 0], [d*x[0]*x[1], c + d*x[1]*x[1], 0], [0, 0, 1]];
+    },
+    // ∂_k H_ij = R[δ_ij x_k + δ_ik x_j + δ_jk x_i]/ρ³ − 3R x_i x_j x_k/ρ⁵   (i, j, k ∈ {1, 2})
+    dhess: (x, v) => {
+      const rho = Math.hypot(x[0], x[1]), r3 = TORUS_R/(rho*rho*rho), r5 = 3*TORUS_R/(rho**5);
+      const xv = x[0]*v[0] + x[1]*v[1];
+      const D = [[0,0,0],[0,0,0],[0,0,0]];
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++)
+        D[i][j] = r3*((i === j ? xv : 0) + v[i]*x[j] + v[j]*x[i]) - r5*x[i]*x[j]*xv;
+      return D;
+    },
+    x0: [TORUS_R + TORUS_r*Math.cos(1.0), 0, TORUS_r*Math.sin(1.0)], t0: [0, 1, 0],
+    describe: 'Torus of revolution with R = 2, r = 1, outward normal (Corollary 4.5 uses the normal into the tube; by Remark 3.2 this does not matter). Neither ∇II = 0 nor Θ ≡ 0, so Corollary 5.6 does not cover it. Corollary 4.5: for β < 0 the forward equilibrium motions along the outer equator attract nearby motions; for β > 0 those along the meridians do, under J₃/(ma) < (2/3)√(R² − r²) ≈ 1.15, which the β > 0 preset satisfies (J₃/(ma) = 0.66). Convergence from arbitrary initial data, seen here, is open in the paper (Section 6).',
+    guides: () => [circle(t => [3*Math.cos(t), 3*Math.sin(t), 0]), circle(t => [Math.cos(t), Math.sin(t), 0])],
+    guideNote: 'outer and inner equators'
+  },
+  ellipsoid: {
+    key: 'ellipsoid', name: 'Ellipsoid', ax: ELL, ref: 'the horizontal section',
+    phi: x => 0.5*(x[0]*x[0]/(ELL[0]*ELL[0]) + x[1]*x[1]/(ELL[1]*ELL[1]) + x[2]*x[2]/(ELL[2]*ELL[2]) - 1),
+    grad: x => [x[0]/(ELL[0]*ELL[0]), x[1]/(ELL[1]*ELL[1]), x[2]/(ELL[2]*ELL[2])],
+    hess: x => [[1/(ELL[0]*ELL[0]),0,0],[0,1/(ELL[1]*ELL[1]),0],[0,0,1/(ELL[2]*ELL[2])]],
+    dhess: null,
+    x0: (() => { const u = 0.7, v = 0.4; return [ELL[0]*Math.cos(v)*Math.cos(u), ELL[1]*Math.cos(v)*Math.sin(u), ELL[2]*Math.sin(v)]; })(),
+    t0: (() => { const u = 0.7, v = 0.4; return [-ELL[0]*Math.cos(v)*Math.sin(u), ELL[1]*Math.cos(v)*Math.cos(u), 0]; })(),
+    describe: 'Triaxial ellipsoid with semi-axes 1.5, 1, 0.7, outward normal. Its equilibrium geodesics are the three principal sections (Section 4.1). Numerically, for β > 0 the motions converge to the smallest section (in the yz-plane, semi-axes 1 and 0.7), for β < 0 to the largest (in the xy-plane, semi-axes 1.5 and 1); the paper leaves even their local stability open (Section 6).',
+    guides: () => [circle(t => [ELL[0]*Math.cos(t), ELL[1]*Math.sin(t), 0]), circle(t => [ELL[0]*Math.cos(t), 0, ELL[2]*Math.sin(t)]), circle(t => [0, ELL[1]*Math.cos(t), ELL[2]*Math.sin(t)])],
+    guideNote: 'the three principal sections'
+  },
+  saddle: {
+    key: 'saddle', name: 'z = xy', ref: 'the ruling y = 0',
+    phi: x => x[2] - x[0]*x[1],
+    grad: x => [-x[1], -x[0], 1],
+    hess: x => [[0,-1,0],[-1,0,0],[0,0,0]],
+    dhess: null,
+    x0: [0, 0, 0], t0: [1, 0, 0],
+    describe: 'Hyperbolic paraboloid z = xy, upward normal; the grid lines are its rulings. K < 0 and II → 0 at infinity. Numerically, motions escape at linear speed, which suggests that the integral in Corollary 5.6(b) is finite, and the blade aligns with the rulings (κ → 0, an asymptotic direction) for both signs of β. The paper proves neither: condition (b) has to be checked for each motion, and Corollary 5.4 needs D bounded below, which fails as II → 0.'
+  }
+};
+function circle(f, N = 240) { const pts = []; for (let i = 0; i <= N; i++) pts.push(f(2*Math.PI*i/N)); return pts; }
+
+/* ---------------------------------------------------- frame geometry at q
+   Returns n̂, σ, κ, τ, κ⊥, K and the derivatives of κ, τ, κ⊥ along X1, X2, X3.
+   With h(a,b) := aᵀ Hess φ b /|∇φ| = −II(a,b) and d/dt ln|∇φ| = n̂ᵀ Hess φ ẋ /|∇φ|,
+       d/dt h(a,b) = [ȧᵀHb + aᵀHḃ + aᵀ(DH·ẋ)b]/|∇φ| − h(a,b) h(n̂, ẋ).
+   Along X1: ẋ = γ, γ̇ = κn̂, σ̇ = τn̂;  along X2: ẋ = σ, γ̇ = τn̂, σ̇ = κ⊥n̂  (14).
+   Along X3 the rotational derivatives (17): X3κ = 2τ, X3τ = κ⊥ − κ, X3κ⊥ = −2τ.
+   Codazzi gives X2κ = X1τ, which the test harness checks.
+*/
+function geometry(S, x, gam) {
+  const g = S.grad(x), G = norm(g), n = scale(g, 1/G);
+  const sig = cross(n, gam);
+  const H = S.hess(x);
+  const Hg = matvec(H, gam), Hs = matvec(H, sig);
+  const kap = -dot(gam, Hg)/G, tau = -dot(gam, Hs)/G, kperp = -dot(sig, Hs)/G;
+  const hng = dot(n, Hg)/G, hns = dot(n, Hs)/G;
+  let X1k = -3*kap*hng,           X1t = -kap*hns - 2*tau*hng,     X1kp = -2*tau*hns - kperp*hng;
+  let X2k = -2*tau*hng - kap*hns, X2t = -kperp*hng - 2*tau*hns,   X2kp = -3*kperp*hns;
+  const X3k = 2*tau, X3t = kperp - kap, X3kp = -2*tau;
+  if (S.dhess) { // third derivatives of φ (non-quadric surfaces)
+    const D1 = S.dhess(x, gam), D2 = S.dhess(x, sig);
+    X1k -= quad(gam, D1, gam)/G; X1t -= quad(gam, D1, sig)/G; X1kp -= quad(sig, D1, sig)/G;
+    X2k -= quad(gam, D2, gam)/G; X2t -= quad(gam, D2, sig)/G; X2kp -= quad(sig, D2, sig)/G;
+  }
+  return { n, sig, G, kap, tau, kperp, K: kap*kperp - tau*tau,
+           X1k, X1t, X1kp, X2k, X2t, X2kp, X3k, X3t, X3kp };
+}
+
+/* ------------------------------------------------------- body parameters */
+function makeBody(p) {
+  const m = p.m, a = p.a, I1 = p.I1, I2 = p.I2, I3 = p.I3;
+  return { m, a, I1, I2, I3, ma: m*a, J2: m*a*a + I2, beta: m*a*a + I2 - I1, Ieff: I3 + m*a*a };
+}
+
+/* ------------------------------------------ coefficients (26)–(27) */
+function coefficients(body, geo) {
+  const { kap, tau, kperp } = geo;
+  const B = body.m + body.J2*kap*kap + body.I1*tau*tau;
+  const C = tau*(body.J2*kap + body.I1*kperp);
+  const Theta = body.beta*kap*tau;
+  const X1B = 2*body.J2*kap*geo.X1k + 2*body.I1*tau*geo.X1t;
+  const X2B = 2*body.J2*kap*geo.X2k + 2*body.I1*tau*geo.X2t;
+  const X3B = 2*body.J2*kap*geo.X3k + 2*body.I1*tau*geo.X3t;
+  const X1C = geo.X1t*(body.J2*kap + body.I1*kperp) + tau*(body.J2*geo.X1k + body.I1*geo.X1kp);
+  const X3C = geo.X3t*(body.J2*kap + body.I1*kperp) + tau*(body.J2*geo.X3k + body.I1*geo.X3kp);
+  return { B, C, Theta, X1B, X2B, X3B, X1C, X3C };
+}
+
+/* -------------------------------------------------------- vector field
+   state y = [x0,x1,x2, γ0,γ1,γ2, V, ω];  (31) and (38)
+*/
+function accelerations(body, geo, co, V, w) {
+  const Bdot = V*co.X1B + w*co.X3B;
+  const Vdot = (body.ma*w*w - co.Theta*V*w - 0.5*Bdot*V)/co.B;
+  const wdot = (-body.ma*V*w + co.Theta*V*V)/body.Ieff;
+  return { Vdot, wdot };
+}
+function deriv(S, body, y) {
+  const x = [y[0], y[1], y[2]], gam = [y[3], y[4], y[5]], V = y[6], w = y[7];
+  const geo = geometry(S, x, gam);
+  const co = coefficients(body, geo);
+  const { Vdot, wdot } = accelerations(body, geo, co, V, w);
+  const gdot = add(scale(geo.sig, w), scale(geo.n, V*geo.kap));
+  return [V*gam[0], V*gam[1], V*gam[2], gdot[0], gdot[1], gdot[2], Vdot, wdot];
+}
+
+function rk4(S, body, y, h) {
+  const k1 = deriv(S, body, y);
+  const y2 = y.map((v, i) => v + 0.5*h*k1[i]);
+  const k2 = deriv(S, body, y2);
+  const y3 = y.map((v, i) => v + 0.5*h*k2[i]);
+  const k3 = deriv(S, body, y3);
+  const y4 = y.map((v, i) => v + h*k3[i]);
+  const k4 = deriv(S, body, y4);
+  return y.map((v, i) => v + h/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
+}
+
+/* ------------------------------------------------------- diagnostics
+   energy (39); multiplier from the X2 component of Hamel's equations (33),
+     μ̇2 = K V μ3 − ω μ1 + X2[L] + λ,   μ1 = BV, μ2 = CV + maω, μ3 = J3 ω,
+   i.e. λ = ma ω̇ + C V̇ + Ċ V + (B − K J3) V ω − ½ V² X2[B];
+   body angular velocity (30); residuals of the reconstruction.
+*/
+function diagnostics(S, body, y) {
+  const x = [y[0], y[1], y[2]], gam = [y[3], y[4], y[5]], V = y[6], w = y[7];
+  const geo = geometry(S, x, gam);
+  const co = coefficients(body, geo);
+  const { Vdot, wdot } = accelerations(body, geo, co, V, w);
+  const E = 0.5*(co.B*V*V + body.Ieff*w*w);
+  const lambda = body.ma*wdot + co.C*Vdot + (V*co.X1C + w*co.X3C)*V
+               + (co.B - geo.K*body.Ieff)*V*w - 0.5*V*V*co.X2B;
+  return {
+    E, lambda, V, omega: w, B: co.B, Theta: co.Theta, kap: geo.kap, tau: geo.tau, kperp: geo.kperp, K: geo.K,
+    xi: [geo.tau*V, -geo.kap*V, w],                        // (30)
+    n: geo.n, sig: geo.sig,
+    resSurface: S.phi(x)/geo.G,                            // signed distance to M (first order)
+    resTangent: dot(gam, geo.n),                           // <γ, n̂>
+    resUnit: norm(gam) - 1
+  };
+}
+
+/* ------------------------------------------- initial state from heading ψ */
+function initialState(S, psi, V0, w0) {
+  const x = S.x0.slice();
+  const g = S.grad(x), n = scale(g, 1/norm(g));
+  let t = sub(S.t0, scale(n, dot(S.t0, n))); t = scale(t, 1/norm(t));
+  const s = cross(n, t);
+  const gam = add(scale(t, Math.cos(psi)), scale(s, Math.sin(psi)));
+  return [x[0], x[1], x[2], gam[0], gam[1], gam[2], V0, w0];
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------ state */
+  const sim = {
+    surfaceKey: 'torus', S: SURFACES.torus, body: null, y: null, t: 0, h: 0.004,
+    running: true, speed: 4, acc: 0, stepCount: 0, E0: 0, xPrev2: null, xPrev1: null,
+    rec: { t: [], E: [], V: [], Vs: [], w: [], wStar: [], kap: [], tau: [], lam: [], rW: [], rS: [], rT: [] }, recEvery: 4, maxRec: 3000
+  };
+
+  /* ------------------------------------------------------- parameters */
+  const $ = id => document.getElementById(id);
+  // beta+: the body of Figures 2(a) and 4; beta-: the body of Figure 2(b)
+  const PRESETS = {
+    'beta+':   { m: 1, a: 0.5, I1: 0.05, I2: 0.10, I3: 0.08 },
+    'beta-':   { m: 1, a: 0.2, I1: 0.30, I2: 0.05, I3: 0.28 },
+    'default': { m: 1, a: 0.1, I1: 0.05, I2: 0.45, I3: 0.5 }
+  };
+  function applyPreset(name) {
+    const p = PRESETS[name]; if (!p) return;
+    $('p_m').value = p.m; $('p_a').value = p.a; $('p_I1').value = p.I1; $('p_I2').value = p.I2; $('p_I3').value = p.I3;
+  }
+  function readParams() {
+    const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
+    return { m: num('p_m', 1), a: num('p_a', 0.1), I1: num('p_I1', 0.05), I2: num('p_I2', 0.45), I3: num('p_I3', 0.5),
+             V0: num('p_V0', 1), w0: num('p_w0', 1.5), psi: num('p_psi', 40)*Math.PI/180, h: Math.max(5e-4, num('p_h', 0.004)) };
+  }
+
+  function reset() {
+    const p = readParams();
+    sim.S = SURFACES[sim.surfaceKey];
+    sim.body = makeBody(p);
+    sim.h = p.h;
+    sim.y = initialState(sim.S, p.psi, p.V0, p.w0);
+    sim.t = 0; sim.acc = 0; sim.stepCount = 0; sim.xPrev1 = sim.xPrev2 = null;
+    for (const k in sim.rec) sim.rec[k].length = 0;
+    sim.recEvery = 4;
+    sim.E0 = diagnostics(sim.S, sim.body, sim.y).E;
+    record(0);
+    $('surfaceNote').textContent = sim.S.name + ' — heading α measured from ' + sim.S.ref + '. ' + sim.S.describe;
+    $('guideLegend').textContent = sim.S.guideNote || '';
+    $('notice').classList.remove('show');
+    view.setSurface(sim.S);
+    view.clearTrace();
+    view.update(sim.y, diagnostics(sim.S, sim.body, sim.y), true);
+    drawAll();
+  }
+
+  function record(wRes) {
+    const d = diagnostics(sim.S, sim.body, sim.y);
+    const r = sim.rec;
+    r.t.push(sim.t); r.E.push(d.E - sim.E0); r.V.push(d.V); r.Vs.push(Math.sqrt(2*sim.E0/d.B)); r.w.push(d.omega);
+    r.wStar.push(sim.body.ma !== 0 ? d.Theta*d.V/sim.body.ma : NaN);
+    r.kap.push(d.kap); r.tau.push(d.tau);
+    r.lam.push(d.lambda); r.rS.push(d.resSurface); r.rT.push(d.resTangent);
+    // blade constraint along the computed path: <x(t+h) − x(t−h), σ(t)> / 2h at the previous sample
+    r.rW.push(wRes);
+    if (r.t.length > sim.maxRec) { // thin the history
+      for (const k in r) r[k] = r[k].filter((_, i) => i % 2 === 0);
+      sim.recEvery *= 2;
+    }
+  }
+
+  function step() {
+    const xm = [sim.y[0], sim.y[1], sim.y[2]], gm = [sim.y[3], sim.y[4], sim.y[5]];
+    const yn = rk4(sim.S, sim.body, sim.y, sim.h);
+    sim.stepCount++; sim.t += sim.h;
+    if (sim.stepCount % sim.recEvery === 0) {
+      // blade constraint on the computed path: <x(t+h) − x(t−h), σ(t)>/(2h), σ taken at the pre-step state
+      let wRes = 0;
+      if (sim.xPrev1) wRes = dot(sub([yn[0], yn[1], yn[2]], sim.xPrev1), geometry(sim.S, xm, gm).sig)/(2*sim.h);
+      sim.y = yn; record(wRes);
+    } else sim.y = yn;
+    sim.xPrev1 = xm;
+    if (!sim.y.every(Number.isFinite) || Math.hypot(sim.y[0], sim.y[1], sim.y[2]) > 400) {
+      sim.running = false; $('runBtn').textContent = 'Run';
+      const n = $('notice'); n.textContent = 'The sleigh has left the region of interest (or the state became non-finite). Press Reset to start again.'; n.classList.add('show');
+    }
+  }
+
+  /* ------------------------------------------------------------ plots */
+  function niceTicks(lo, hi, n) {
+    if (!(hi > lo)) { hi = lo + 1; lo = lo - 1; }
+    const raw = (hi - lo)/n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw/mag, stepv = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10)*mag;
+    const ticks = []; for (let v = Math.ceil(lo/stepv)*stepv; v <= hi + 1e-12; v += stepv) ticks.push(v);
+    return ticks;
+  }
+  const fmt = v => { const a = Math.abs(v); if (v === 0) return '0'; if (a < 1e-3 || a >= 1e5) return v.toExponential(1); return (Math.round(v*1000)/1000).toString(); };
+
+  function drawPlot(canvas, series, opts) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (canvas.width !== W*dpr || canvas.height !== H*dpr) { canvas.width = W*dpr; canvas.height = H*dpr; }
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const t = sim.rec.t; if (t.length < 2) return;
+    const padL = 64, padR = 14, padT = 12, padB = 26;
+    let lo = Infinity, hi = -Infinity;
+    for (const s of series) for (const v of s.data) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (opts && opts.symmetric) { const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-15); lo = -m; hi = m; }
+    if (hi - lo < 1e-15) { hi += 1e-15; lo -= 1e-15; }
+    const span = hi - lo; lo -= 0.08*span; hi += 0.08*span;
+    const t0 = t[0], t1 = t[t.length - 1];
+    const X = v => padL + (v - t0)/(t1 - t0 || 1)*(W - padL - padR);
+    const Y = v => H - padB - (v - lo)/(hi - lo)*(H - padT - padB);
+    ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle = '#4E5B69'; ctx.strokeStyle = '#E3E7EC'; ctx.lineWidth = 1;
+    for (const v of niceTicks(lo, hi, 4)) { const y = Y(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(fmt(v), padL - 6, y + 4); }
+    for (const v of niceTicks(t0, t1, 8)) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(fmt(v), x, H - 8); }
+    ctx.textAlign = 'left'; ctx.fillText('t', W - padR - 8, H - 8);
+    if (lo < 0 && hi > 0) { ctx.strokeStyle = '#B7C0CA'; ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke(); }
+    for (const s of series) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.6; ctx.setLineDash(s.dash || []);
+      ctx.beginPath(); let pen = false;
+      for (let i = 0; i < t.length; i++) { const v = s.data[i]; if (!Number.isFinite(v)) { pen = false; continue; } const x = X(t[i]), y = Y(v); if (pen) ctx.lineTo(x, y); else ctx.moveTo(x, y); pen = true; }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (series.length > 1) {
+      let x = padL + 10; ctx.font = '13px ' + getComputedStyle(document.body).fontFamily;
+      for (const s of series) { ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.setLineDash(s.dash || []); ctx.beginPath(); ctx.moveTo(x, padT + 8); ctx.lineTo(x + 20, padT + 8); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#1C2530'; ctx.fillText(s.label, x + 26, padT + 12); x += 40 + ctx.measureText(s.label).width; }
+    }
+  }
+  function drawAll() {
+    const r = sim.rec;
+    drawPlot($('plotE'), [{ data: r.E, color: '#2E5C8A', label: 'E − E(0)' }], { symmetric: true });
+    drawPlot($('plotV'), [{ data: r.V, color: '#B9452B', label: 'V' }, { data: r.Vs, color: '#B9452B', label: '√(2E/ℬ)', dash: [5, 4], width: 1.1 }]);
+    drawPlot($('plotW'), [{ data: r.w, color: '#2F7D57', label: 'ω' }, { data: r.wStar, color: '#2F7D57', label: 'ω*', dash: [5, 4], width: 1.1 }]);
+    drawPlot($('plotK'), [{ data: r.kap, color: '#2E5C8A', label: 'κ' }, { data: r.tau, color: '#B9452B', label: 'τ' }]);
+    drawPlot($('plotL'), [{ data: r.lam, color: '#6C4F9A', label: 'λ' }]);
+    drawPlot($('plotR'), [{ data: r.rW, color: '#7A6A2E', label: '⟨ẋ, σ⟩' }, { data: r.rS, color: '#B9452B', label: 'φ(x)/|∇φ|' }, { data: r.rT, color: '#2E5C8A', label: '⟨γ, n̂⟩' }], { symmetric: true });
+  }
+
+  /* ------------------------------------------------------------ 3-D view */
+  const view = (function () {
+    const canvas = $('gl');
+    if (typeof THREE === 'undefined') {
+      const n = $('notice'); n.textContent = 'The 3-D view needs three.js from cdnjs.cloudflare.com, which could not be loaded. The integration and the plots below still run.'; n.classList.add('show');
+      return { setSurface() {}, clearTrace() {}, update() {}, render() {} };
+    }
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b2836);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 600);
+    scene.add(new THREE.HemisphereLight(0xf4f6f8, 0x2a3644, 0.85));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(3, 5, 6); scene.add(sun);
+    const sun2 = new THREE.DirectionalLight(0xbfd0e6, 0.35); sun2.position.set(-4, -2, -3); scene.add(sun2);
+
+    // ---- surface mesh (rebuilt when the sleigh wanders far from the drawn patch)
+    const NU = 72, NV = 72;
+    const surf = { mesh: null, lines: null, center: [0, 0, 0], param: null, range: null, gridEvery: 8 };
+    const surfMat = new THREE.MeshPhongMaterial({ color: 0xb9c6d2, side: THREE.DoubleSide, shininess: 18, specular: 0x33414f });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x2c3a49, transparent: true, opacity: 0.55 });
+    const params = {
+      plane:    { range: [-9, 9, -9, 9],        follow: true,  f: (u, v, c) => [c[0] + u, c[1] + v, 0],
+                  snap: 1, cam: { r: 9, th: 0.9, ph: 0.95 } },
+      cylinder: { range: [0, 2*Math.PI, -9, 9],  follow: true,  f: (u, v, c) => [SURFACES.cylinder.R*Math.cos(u), SURFACES.cylinder.R*Math.sin(u), c[2] + v],
+                  snap: 1, cam: { r: 7.5, th: 0.55, ph: 1.05 }, followMask: [0, 0, 1] },
+      sphere:   { range: [0, 2*Math.PI, 0, Math.PI], follow: false, f: (u, v, c) => [SURFACES.sphere.R*Math.sin(v)*Math.cos(u), SURFACES.sphere.R*Math.sin(v)*Math.sin(u), SURFACES.sphere.R*Math.cos(v)],
+                  snap: 1, cam: { r: 6.4, th: 0.6, ph: 0.9 } },
+      torus:    { range: [0, 2*Math.PI, 0, 2*Math.PI], follow: false, gridEvery: 6,
+                  f: (u, v) => [(TORUS_R + TORUS_r*Math.cos(v))*Math.cos(u), (TORUS_R + TORUS_r*Math.cos(v))*Math.sin(u), TORUS_r*Math.sin(v)],
+                  snap: 1, cam: { r: 9.5, th: 0.35, ph: 0.85 } },
+      ellipsoid:{ range: [0, 2*Math.PI, -Math.PI/2, Math.PI/2], follow: false,
+                  f: (u, v) => [ELL[0]*Math.cos(v)*Math.cos(u), ELL[1]*Math.cos(v)*Math.sin(u), ELL[2]*Math.sin(v)],
+                  snap: 1, cam: { r: 5.6, th: 0.75, ph: 1.0 } },
+      saddle:   { range: [-3.5, 3.5, -3.5, 3.5], follow: true, localCam: true, gridEvery: 6, f: (u, v, c) => { const x = c[0] + u, y = c[1] + v; return [x, y, x*y]; },
+                  snap: 1, cam: { r: 9, th: 0.8, ph: 0.95 } }
+    };
+    const guideMat = new THREE.LineBasicMaterial({ color: 0x7fc8e8, transparent: true, opacity: 0.9, depthTest: true });
+    let guides = [];
+    function buildGuides(S) {
+      guides.forEach(g => { scene.remove(g); g.geometry.dispose(); }); guides = [];
+      if (!S.guides) return;
+      for (const pts of S.guides()) {
+        const arr = [];
+        for (const p of pts) { // lift slightly along the normal so the curve is not hidden by the mesh
+          const g = S.grad(p), l = Math.hypot(g[0], g[1], g[2]);
+          arr.push(p[0] + 0.01*g[0]/l, p[1] + 0.01*g[1]/l, p[2] + 0.01*g[2]/l);
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+        const line = new THREE.Line(geo, guideMat); scene.add(line); guides.push(line);
+      }
+    }
+    function buildSurface(key) {
+      if (surf.mesh) { scene.remove(surf.mesh); scene.remove(surf.lines); surf.mesh.geometry.dispose(); surf.lines.geometry.dispose(); }
+      const P = params[key]; surf.param = P; surf.center = [0, 0, 0]; surf.gridEvery = P.gridEvery || 8;
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array((NU + 1)*(NV + 1)*3), 3));
+      const idx = [];
+      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i*(NV + 1) + j, b = a + NV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      geom.setIndex(idx);
+      surf.mesh = new THREE.Mesh(geom, surfMat); scene.add(surf.mesh);
+      const nl = Math.floor(NU/surf.gridEvery) + 1 + Math.floor(NV/surf.gridEvery) + 1;
+      const lgeom = new THREE.BufferGeometry();
+      lgeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nl*2*Math.max(NU, NV)*3), 3));
+      surf.lines = new THREE.LineSegments(lgeom, lineMat); scene.add(surf.lines);
+      fillSurface();
+    }
+    function fillSurface() {
+      const P = surf.param, [u0, u1, v0, v1] = P.range, c = surf.center;
+      const pos = surf.mesh.geometry.attributes.position.array;
+      let k = 0;
+      for (let i = 0; i <= NU; i++) { const u = u0 + (u1 - u0)*i/NU; for (let j = 0; j <= NV; j++) { const v = v0 + (v1 - v0)*j/NV; const p = P.f(u, v, c); pos[k++] = p[0]; pos[k++] = p[1]; pos[k++] = p[2]; } }
+      surf.mesh.geometry.attributes.position.needsUpdate = true;
+      surf.mesh.geometry.computeVertexNormals(); surf.mesh.geometry.computeBoundingSphere();
+      const lp = surf.lines.geometry.attributes.position.array; let m = 0;
+      const seg = (a, b) => { lp[m++] = a[0]; lp[m++] = a[1]; lp[m++] = a[2]; lp[m++] = b[0]; lp[m++] = b[1]; lp[m++] = b[2]; };
+      for (let i = 0; i <= NU; i += surf.gridEvery) { const u = u0 + (u1 - u0)*i/NU; for (let j = 0; j < NV; j++) seg(P.f(u, v0 + (v1 - v0)*j/NV, c), P.f(u, v0 + (v1 - v0)*(j + 1)/NV, c)); }
+      for (let j = 0; j <= NV; j += surf.gridEvery) { const v = v0 + (v1 - v0)*j/NV; for (let i = 0; i < NU; i++) seg(P.f(u0 + (u1 - u0)*i/NU, v, c), P.f(u0 + (u1 - u0)*(i + 1)/NU, v, c)); }
+      surf.lines.geometry.setDrawRange(0, m/3);
+      surf.lines.geometry.attributes.position.needsUpdate = true;
+      surf.lines.geometry.computeBoundingSphere();
+    }
+    function maybeRecenter(x) {
+      const P = surf.param; if (!P.follow) return;
+      const mask = P.followMask || [1, 1, 0];
+      const want = [0, 1, 2].map(i => mask[i] ? Math.round(x[i]/P.snap)*P.snap : 0);
+      const d = Math.hypot(want[0] - surf.center[0], want[1] - surf.center[1], want[2] - surf.center[2]);
+      if (d > 2.5) { surf.center = want; fillSurface(); }
+    }
+
+    // ---- sleigh, frame, trace
+    const body = new THREE.Object3D(); body.matrixAutoUpdate = false; scene.add(body);
+    const lift = 0.012;
+    {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0.52, 0, lift, -0.16, 0.19, lift, -0.16, -0.19, lift], 3));
+      g.computeVertexNormals();
+      body.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe9a93a, side: THREE.DoubleSide })));
+      const outline = new THREE.BufferGeometry();
+      outline.setAttribute('position', new THREE.Float32BufferAttribute([0.52, 0, lift + 0.002, -0.16, 0.19, lift + 0.002, -0.16, -0.19, lift + 0.002, 0.52, 0, lift + 0.002], 3));
+      body.add(new THREE.Line(outline, new THREE.LineBasicMaterial({ color: 0x7a4f12 })));
+      // blade (the contact point is the origin of the body frame)
+      const blade = new THREE.BufferGeometry();
+      blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.16, 0, lift + 0.003, 0.52, 0, lift + 0.003], 3));
+      body.add(new THREE.Line(blade, new THREE.LineBasicMaterial({ color: 0x1c2530 })));
+      body.add(new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    }
+    const com = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 12), new THREE.MeshBasicMaterial({ color: 0x1c2530 })); body.add(com);
+    const arrows = [];
+    [[1, 0, 0, 0xe3563c], [0, 1, 0, 0x3fa35c], [0, 0, 1, 0x3e7bd6]].forEach(([x, y, z, col]) => {
+      const ar = new THREE.ArrowHelper(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, 0), 0.55, col, 0.14, 0.07);
+      [ar.line.material, ar.cone.material].forEach(mm => { mm.transparent = true; mm.opacity = 0.55; mm.depthWrite = false; });
+      body.add(ar); arrows.push(ar);
+    });
+    const TRACE_MAX = 6000;
+    const traceGeom = new THREE.BufferGeometry();
+    const traceArr = new Float32Array(TRACE_MAX*3);
+    traceGeom.setAttribute('position', new THREE.BufferAttribute(traceArr, 3).setUsage(THREE.DynamicDrawUsage));
+    traceGeom.setDrawRange(0, 0);
+    const trace = new THREE.Line(traceGeom, new THREE.LineBasicMaterial({ color: 0xf6efd9, transparent: true, opacity: 0.9 }));
+    scene.add(trace);
+    let traceN = 0, traceLast = null;
+
+    // ---- camera control
+    const cam = { r: 6, th: 0.6, ph: 0.9, target: [0, 0, 0], goal: [0, 0, 0] };
+    let drag = null;
+    canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => { if (!drag) return; cam.th -= (e.clientX - drag.x)*0.006; cam.ph = Math.min(Math.PI - 0.08, Math.max(0.08, cam.ph - (e.clientY - drag.y)*0.006)); drag = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointerup', () => { drag = null; });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.min(80, Math.max(1.2, cam.r*Math.exp(e.deltaY*0.0012))); }, { passive: false });
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w*renderer.getPixelRatio()) || canvas.height !== Math.round(h*renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+    }
+
+    const m4 = new THREE.Matrix4(), vb1 = new THREE.Vector3(), vb2 = new THREE.Vector3(), vb3 = new THREE.Vector3();
+    const normalize3 = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0]/l, v[1]/l, v[2]/l]; };
+    return {
+      setSurface(S) {
+        buildSurface(S.key);
+        buildGuides(S);
+        const c = params[S.key].cam; cam.r = c.r; cam.th = c.th; cam.ph = c.ph; cam.goal = [0, 0, 0]; cam.target = [0, 0, 0];
+        com.position.set(sim.body.a, 0, lift + 0.01);
+      },
+      clearTrace() { traceN = 0; traceLast = null; traceGeom.setDrawRange(0, 0); },
+      update(y, d, jump) {
+        const x = [y[0], y[1], y[2]], b1 = [y[3], y[4], y[5]], b3 = d.n, b2 = d.sig;
+        vb1.set(b1[0], b1[1], b1[2]); vb2.set(b2[0], b2[1], b2[2]); vb3.set(b3[0], b3[1], b3[2]);
+        m4.makeBasis(vb1, vb2, vb3); m4.setPosition(x[0], x[1], x[2]); body.matrix.copy(m4);
+        // trace, lifted slightly off the surface
+        const p = add(x, scale(b3, 0.006));
+        if (!traceLast || norm(sub(p, traceLast)) > 0.01) {
+          if (traceN >= TRACE_MAX) { traceArr.copyWithin(0, 3*Math.floor(TRACE_MAX/2)); traceN -= Math.floor(TRACE_MAX/2); }
+          traceArr[3*traceN] = p[0]; traceArr[3*traceN + 1] = p[1]; traceArr[3*traceN + 2] = p[2]; traceN++; traceLast = p;
+          traceGeom.setDrawRange(0, traceN); traceGeom.attributes.position.needsUpdate = true;
+        }
+        if (surf.param.follow) { cam.goal = x.slice(); if (jump) cam.target = x.slice(); maybeRecenter(x); }
+      },
+      render() {
+        resize();
+        const P = surf.param; const k = 0.25;
+        cam.target = [0, 1, 2].map(i => cam.target[i] + k*(cam.goal[i] - cam.target[i]));
+        if (P.localCam) {
+          // orbit about the (smoothed) surface normal at the target: the escaping motion on z = xy
+          // reaches regions where the surface is nearly vertical, where a z-up camera is useless
+          const g = sim.S.grad(cam.target), l = Math.hypot(g[0], g[1], g[2]);
+          cam.up = cam.up ? normalize3([0, 1, 2].map(i => cam.up[i] + 0.08*(g[i]/l - cam.up[i]))) : g.map(v => v/l);
+          const nU = cam.up, e1 = normalize3(sub([1, 0, 0], scale(nU, nU[0]))), e2 = cross(nU, e1);
+          const s = Math.sin(cam.ph), c = Math.cos(cam.ph), ct = Math.cos(cam.th), st = Math.sin(cam.th);
+          const p = [0, 1, 2].map(i => cam.target[i] + cam.r*(s*ct*e1[i] + s*st*e2[i] + c*nU[i]));
+          camera.up.set(nU[0], nU[1], nU[2]); camera.position.set(p[0], p[1], p[2]);
+        } else {
+          cam.up = null;
+          const cx = cam.target[0] + cam.r*Math.sin(cam.ph)*Math.cos(cam.th), cy = cam.target[1] + cam.r*Math.sin(cam.ph)*Math.sin(cam.th), cz = cam.target[2] + cam.r*Math.cos(cam.ph);
+          camera.up.set(0, 0, 1); camera.position.set(cx, cy, cz);
+        }
+        camera.lookAt(cam.target[0], cam.target[1], cam.target[2]);
+        renderer.render(scene, camera);
+      }
+    };
+  })();
+
+  /* ------------------------------------------------------------ readout */
+  function updateReadout(d) {
+    const rows = [['t', sim.t.toFixed(2)], ['E', d.E.toFixed(6)], ['V', d.V.toFixed(4)], ['ω', d.omega.toFixed(4)],
+                  ['κ_g', Math.abs(d.V) > 1e-9 ? (d.omega/d.V).toFixed(4) : '—'],
+                  ['κ', d.kap.toFixed(4)], ['τ', d.tau.toFixed(4)], ['κ⊥', d.kperp.toFixed(4)], ['K', d.K.toFixed(4)], ['ℬ', d.B.toFixed(4)],
+                  ['β', sim.body.beta.toFixed(3)], ['Θ', d.Theta.toExponential(2)], ['λ', d.lambda.toFixed(4)],
+                  ['ξ', '(' + d.xi.map(v => v.toFixed(3)).join(', ') + ')']];
+    $('readout').innerHTML = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+  }
+
+  /* ------------------------------------------------------------ loop */
+  let last = performance.now(), frame = 0;
+  function loop(now) {
+    const dtWall = Math.min(0.05, (now - last)/1000); last = now;
+    if (sim.running) {
+      sim.acc += dtWall*sim.speed;
+      let n = 0;
+      while (sim.acc >= sim.h && n < 4000 && sim.running) { step(); sim.acc -= sim.h; n++; }
+    }
+    const d = diagnostics(sim.S, sim.body, sim.y);
+    view.update(sim.y, d, false);
+    view.render();
+    if (frame++ % 3 === 0) { updateReadout(d); if (sim.running) drawAll(); }
+    requestAnimationFrame(loop);
+  }
+
+  /* ------------------------------------------------------------ controls */
+  $('surfacePicker').addEventListener('click', e => {
+    const b = e.target.closest('button[data-surface]'); if (!b) return;
+    document.querySelectorAll('#surfacePicker button').forEach(x => x.setAttribute('aria-checked', x === b ? 'true' : 'false'));
+    sim.surfaceKey = b.dataset.surface; reset();
+    if (!sim.running) { sim.running = true; $('runBtn').textContent = 'Pause'; }
+  });
+  $('runBtn').addEventListener('click', () => { sim.running = !sim.running; $('runBtn').textContent = sim.running ? 'Pause' : 'Run'; if (sim.running) drawAll(); });
+  $('resetBtn').addEventListener('click', () => { reset(); });
+  $('preset').addEventListener('change', e => { applyPreset(e.target.value); reset(); if (!sim.running) { sim.running = true; $('runBtn').textContent = 'Pause'; } });
+  ['p_m', 'p_a', 'p_I1', 'p_I2', 'p_I3'].forEach(id => $(id).addEventListener('input', () => { $('preset').value = 'custom'; }));
+  $('speed').addEventListener('input', e => { sim.speed = parseFloat(e.target.value); $('speedOut').textContent = sim.speed.toFixed(1) + '×'; });
+  window.addEventListener('resize', drawAll);
+
+  applyPreset('beta+');
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
