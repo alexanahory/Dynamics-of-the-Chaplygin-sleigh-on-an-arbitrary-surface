@@ -5,4 +5,4 @@ You can visit the animation here:
 
 ## Interactive animation
 
-▶ [View the animation]([https://<username>.github.io/<repo>/animation.html](https://alexanahory.github.io/Dynamics-of-the-Chaplygin-sleigh-on-an-arbitrary-surface/Chaplygin_sleigh_surface.html))
+▶ [View the animation](https://alexanahory.github.io/Dynamics-of-the-Chaplygin-sleigh-on-an-arbitrary-surface/Chaplygin_sleigh_surface.html)
